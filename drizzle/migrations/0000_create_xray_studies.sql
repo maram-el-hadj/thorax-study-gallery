@@ -1,0 +1,12 @@
+CREATE TABLE public.studies (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, filename text NOT NULL CHECK (length(filename) BETWEEN 1 AND 255), storage_path text NOT NULL, status text NOT NULL DEFAULT 'uploaded' CHECK (status IN ('uploaded','completed','failed')), notes text NOT NULL DEFAULT '' CHECK (length(notes) <= 5000), result jsonb, error_message text, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.studies TO authenticated;
+GRANT ALL ON public.studies TO service_role;
+ALTER TABLE public.studies ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read own studies" ON public.studies FOR SELECT TO authenticated USING (auth.uid() = user_id);
+CREATE POLICY "Create own studies" ON public.studies FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id AND split_part(storage_path, '/', 1) = auth.uid()::text AND status = 'uploaded' AND result IS NULL);
+CREATE POLICY "Update own studies" ON public.studies FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id AND split_part(storage_path, '/', 1) = auth.uid()::text);
+CREATE POLICY "Delete own studies" ON public.studies FOR DELETE TO authenticated USING (auth.uid() = user_id);
+CREATE INDEX studies_user_created_idx ON public.studies (user_id, created_at DESC);
+CREATE POLICY "Read own xrays" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'xrays' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "Upload own xrays" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'xrays' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "Delete own xrays" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'xrays' AND (storage.foldername(name))[1] = auth.uid()::text);
