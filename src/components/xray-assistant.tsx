@@ -40,10 +40,10 @@ async function renderDetections(src: string, result: Prediction): Promise<string
 }
 
 function summary(result: Prediction) {
-  if (!result.detection_count) return "The model did not detect a target region in this image at the selected confidence threshold. This does not mean the image is normal or healthy.";
+  if (!result.detection_count) return "No target region was detected at the selected confidence threshold. This does not prove tuberculosis is absent.";
   const classes = [...new Set(result.detections.map(d => d.class_name))];
   const top = Math.max(...result.detections.map(d => d.confidence));
-  return `The model detected ${result.detection_count} region${result.detection_count > 1 ? "s" : ""} (${classes.join(", ")}), with a highest confidence of ${Math.round(top * 100)}%. These are model outputs only and require review by a qualified professional.`;
+  return `Target region detected: ${classes.join(", ")} (${result.detection_count} region${result.detection_count > 1 ? "s" : ""}; highest confidence ${Math.round(top * 100)}%). This is an object-detection result only, not a diagnosis.`;
 }
 
 export function XrayAssistant() {
@@ -139,7 +139,7 @@ export function XrayAssistant() {
           <div className="rounded-2xl border border-border bg-card p-5">
             <h3 className="font-semibold">Detection details</h3>
             {result.detection_count ? <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-xs text-muted-foreground"><tr><th className="py-2">#</th><th>Class</th><th>Confidence</th><th>Bounding box (x1, y1, x2, y2)</th></tr></thead><tbody>{result.detections.map((d, i) => <tr key={i} className="border-t border-border"><td className="py-2">{i + 1}</td><td className="font-medium">{d.class_name}</td><td className="tabular-nums">{(d.confidence * 100).toFixed(1)}%</td><td className="tabular-nums text-muted-foreground">{d.bbox.map(n => Math.round(n)).join(", ")}</td></tr>)}</tbody></table></div>
-              : <p className="mt-3 rounded-lg bg-muted p-3 text-sm">No target region was detected by the model. This is not proof that the image is healthy.</p>}
+              : <p className="mt-3 rounded-lg bg-muted p-3 text-sm">No target region was detected at this confidence threshold. This does not prove tuberculosis is absent.</p>}
             <h3 className="mt-6 font-semibold">Analysis summary</h3><p className="mt-2 text-sm text-muted-foreground">{summary(result)}</p>
           </div>
           <div className="rounded-2xl border border-border bg-card p-5 text-sm"><h3 className="font-semibold">Model information</h3><dl className="mt-3 space-y-2">{[["Model", result.model_name], ["Status", connected ? "Connected" : "Not connected"], ["Inference time", `${Math.round(result.inference_duration_ms)} ms`], ["Image size", `${result.image_dimensions.width} × ${result.image_dimensions.height}`], ["Threshold", `${Math.round(confidence * 100)}%`]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl></div>
